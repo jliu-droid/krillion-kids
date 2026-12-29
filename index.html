@@ -1,0 +1,1461 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Krillion Kids — Daily Rarity Dive (Grades 3–5)</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    :root {
+      --font-display: ui-rounded, 'Fredoka', 'Nunito', 'Trebuchet MS', 'Comic Sans MS', system-ui, -apple-system, sans-serif;
+      --font-body: ui-rounded, 'Nunito', 'Segoe UI', system-ui, -apple-system, sans-serif;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      min-height: 100%;
+      font-family: var(--font-body);
+      background: linear-gradient(180deg, #7dd3fc 0%, #38bdf8 26%, #0284c7 64%, #0c4a6e 100%);
+      background-attachment: fixed;
+      color: #0f172a;
+      overflow-x: hidden;
+    }
+
+    h1, h2, h3, .font-display {
+      font-family: var(--font-display);
+    }
+
+    /* Ambient ocean bubbles */
+    .bubble-layer {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      overflow: hidden;
+      z-index: 0;
+    }
+    .bubble {
+      position: absolute;
+      bottom: -80px;
+      border-radius: 9999px;
+      background: radial-gradient(circle at 30% 30%, rgba(255,255,255,0.85), rgba(255,255,255,0.12));
+      border: 1.5px solid rgba(255,255,255,0.5);
+      animation: floatBubble linear infinite;
+    }
+    @keyframes floatBubble {
+      0% { transform: translateY(0) scale(0.75); opacity: 0; }
+      15% { opacity: 0.65; }
+      85% { opacity: 0.55; }
+      100% { transform: translateY(-115vh) scale(1.1); opacity: 0; }
+    }
+
+    /* Gentle bobbing animation */
+    @keyframes bob {
+      0%, 100% { transform: translateY(0) rotate(-2deg); }
+      50% { transform: translateY(-7px) rotate(2deg); }
+    }
+    .animate-bob { animation: bob 3s ease-in-out infinite; }
+
+    /* Wiggle on gentle miss */
+    @keyframes wiggle {
+      0%, 100% { transform: translateX(0); }
+      20% { transform: translateX(-7px); }
+      40% { transform: translateX(7px); }
+      60% { transform: translateX(-4px); }
+      80% { transform: translateX(4px); }
+    }
+    .animate-wiggle { animation: wiggle 0.4s ease-in-out; }
+
+    /* Gold shimmer for One in a Krillion! */
+    @keyframes goldGlow {
+      0% { background-position: 0% 50%; }
+      50% { background-position: 100% 50%; }
+      100% { background-position: 0% 50%; }
+    }
+    .badge-krillion {
+      background: linear-gradient(270deg, #f59e0b, #fde047, #f97316, #facc15);
+      background-size: 300% 300%;
+      animation: goldGlow 2.8s ease infinite;
+      color: #451a03;
+      box-shadow: 0 0 18px rgba(250, 204, 21, 0.7);
+      border: 1.5px solid #ca8a04;
+    }
+
+    /* Tactile 3D buttons */
+    .btn-3d {
+      transition: transform 0.1s ease, box-shadow 0.1s ease, filter 0.15s ease;
+    }
+    .btn-3d:hover:not(:disabled) { filter: brightness(1.04); }
+    .btn-3d:active:not(:disabled) {
+      transform: translateY(3px);
+      box-shadow: 0 1px 0 0 rgba(0, 0, 0, 0.22) !important;
+    }
+
+    /* Smooth submarine depth meter */
+    #depth-marker {
+      transition: left 0.9s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    #depth-fill {
+      transition: width 0.9s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    /* Confetti canvas overlay */
+    #confetti-canvas {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      z-index: 60;
+    }
+  </style>
+</head>
+<body class="flex flex-col justify-between min-h-full relative">
+
+  <!-- Ambient Bubbles -->
+  <div id="bubbles-layer" class="bubble-layer" aria-hidden="true"></div>
+
+  <!-- Confetti Overlay -->
+  <canvas id="confetti-canvas" aria-hidden="true"></canvas>
+
+  <!-- Main Wrapper -->
+  <div class="relative z-10 max-w-4xl w-full mx-auto px-3 sm:px-6 py-4 flex-1 flex flex-col">
+
+    <!-- Top Header / HUD Bar -->
+    <header class="bg-white/95 backdrop-blur-md rounded-3xl shadow-lg border-2 border-white px-3.5 sm:px-5 py-3 flex flex-wrap items-center justify-between gap-2.5 mb-5">
+      <!-- Brand / Home -->
+      <button type="button" onclick="goHome()" class="flex items-center gap-2.5 text-left group focus:outline-none">
+        <div class="w-11 h-11 rounded-2xl bg-gradient-to-br from-cyan-400 to-blue-600 flex items-center justify-center shadow-md group-hover:scale-105 transition shrink-0">
+          <svg viewBox="0 0 64 64" class="w-8 h-8" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+            <ellipse cx="32" cy="36" rx="20" ry="13" fill="#FDE047" stroke="#CA8A04" stroke-width="3"/>
+            <rect x="26" y="17" width="12" height="10" rx="4" fill="#FACC15" stroke="#CA8A04" stroke-width="3"/>
+            <path d="M32 17V11H38" stroke="#CA8A04" stroke-width="3" stroke-linecap="round"/>
+            <circle cx="24" cy="36" r="4.5" fill="#7DD3FC" stroke="#0284C7" stroke-width="2.5"/>
+            <circle cx="38" cy="36" r="4.5" fill="#7DD3FC" stroke="#0284C7" stroke-width="2.5"/>
+            <path d="M51 36L59 31V41L51 36Z" fill="#FB923C" stroke="#C2410C" stroke-width="2.5" stroke-linejoin="round"/>
+          </svg>
+        </div>
+        <div>
+          <h1 class="font-display text-xl sm:text-2xl font-bold text-sky-800 leading-none tracking-tight">
+            Krillion <span class="text-orange-500">Kids</span>
+          </h1>
+          <p class="text-[11px] font-extrabold text-sky-500 uppercase tracking-wider">Daily Rarity Dive</p>
+        </div>
+      </button>
+
+      <!-- Header Controls -->
+      <div class="flex items-center gap-1.5 sm:gap-2 flex-wrap justify-end">
+        <!-- Timer Toggle (ON by default: 40s) -->
+        <button id="speed-toggle-btn" type="button" onclick="toggleSpeedMode()" class="flex items-center gap-1 px-3 py-1.5 rounded-2xl border-2 text-xs sm:text-sm font-bold transition shadow-sm bg-rose-50 border-rose-300 text-rose-700" title="Toggle 40-second Speed Dive timer">
+          <span>⏱️</span>
+          <span id="speed-toggle-label">Timer: 40s</span>
+        </button>
+
+        <!-- Spelling Helper Toggle (Ask / Auto-Fix / Off) -->
+        <button id="spell-toggle-btn" type="button" onclick="cycleSpellMode()" class="flex items-center gap-1 px-3 py-1.5 rounded-2xl border-2 text-xs sm:text-sm font-bold transition shadow-sm bg-emerald-50 border-emerald-200 text-emerald-700" title="Switch Spelling Helper: Ask, Auto-Fix, or Off">
+          <span id="spell-toggle-icon">📝</span>
+          <span id="spell-toggle-label">Spell: Ask</span>
+        </button>
+
+        <!-- Sound Toggle -->
+        <button id="sound-toggle-btn" type="button" onclick="toggleSound()" class="p-1.5 px-2.5 rounded-2xl border-2 bg-emerald-50 border-emerald-200 text-emerald-700 hover:bg-emerald-100 transition shadow-sm text-base leading-none" title="Toggle sound effects" aria-label="Toggle sound effects">
+          🔊
+        </button>
+
+        <!-- How to Play -->
+        <button type="button" onclick="openModal('howto-modal')" class="p-1.5 px-3 rounded-2xl border-2 bg-sky-50 border-sky-200 text-sky-700 hover:bg-sky-100 transition shadow-sm font-display font-semibold text-xs sm:text-sm flex items-center gap-1">
+          <span>❓</span>
+          <span class="hidden sm:inline">How to Play</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- ==========================================
+         SCREEN 1: HOME SCREEN
+    =========================================== -->
+    <main id="start-screen" class="flex-1 flex flex-col items-center justify-center">
+      <div class="bg-white/95 backdrop-blur-md rounded-[2.25rem] shadow-2xl border-4 border-white p-6 sm:p-9 w-full max-w-2xl text-center">
+        <div class="text-6xl sm:text-7xl mb-2 inline-block animate-bob select-none">🤿</div>
+        <h2 class="font-display text-3xl sm:text-5xl font-bold text-sky-800 mb-2 leading-tight">
+          Think <span class="text-amber-500">Rare.</span> Dive <span class="text-cyan-600">Deep!</span>
+        </h2>
+        <p class="text-slate-600 text-base sm:text-lg font-semibold max-w-lg mx-auto mb-4">
+          Like <strong>reverse Family Feud</strong>! Answer today’s 5 category prompts—the <em>rarer</em> your answer, the deeper your submarine dives and the more points you earn!
+        </p>
+
+        <!-- Single Grade Level Badge -->
+        <div class="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-cyan-50 border-2 border-cyan-200 text-cyan-800 font-display font-bold text-sm sm:text-base mb-5">
+          <span>🐬</span>
+          <span>Grades 3–5 • Coral Canyon</span>
+        </div>
+
+        <!-- 4 Rarity Tiers Strip -->
+        <div class="flex flex-wrap justify-center gap-1.5 mb-7 text-xs font-bold">
+          <span class="px-3 py-1 rounded-full bg-sky-100 text-sky-800 border border-sky-200">Common • 100</span>
+          <span class="px-3 py-1 rounded-full bg-teal-100 text-teal-800 border border-teal-200">Rare • 200</span>
+          <span class="px-3 py-1 rounded-full bg-purple-100 text-purple-800 border border-purple-200">Epic • 350</span>
+          <span class="px-3 py-1 rounded-full badge-krillion">🦐 Krillion! • 500</span>
+        </div>
+
+        <!-- Primary Daily Dive Button -->
+        <div class="mb-6 flex flex-col items-center gap-3">
+          <button id="start-dive-btn" type="button" onclick="startDive()" class="btn-3d bg-gradient-to-b from-orange-400 to-orange-500 text-white font-display font-bold text-xl sm:text-2xl px-9 py-4 rounded-3xl shadow-[0_6px_0_0_#c2410c] inline-flex items-center gap-3">
+            <span>🚀</span> Start Today’s Daily Dive!
+          </button>
+          <div id="daily-status-pill" class="text-xs sm:text-sm font-bold text-sky-700 bg-sky-50 border-2 border-sky-200 px-4 py-1.5 rounded-full">
+            📅 Same 5 prompts for the whole class today!
+          </div>
+          <div id="home-countdown" class="hidden text-xs sm:text-sm font-extrabold text-emerald-700 tabular-nums"></div>
+        </div>
+
+        <!-- Stats Strip -->
+        <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5 pt-4 border-t-2 border-slate-100">
+          <div class="bg-sky-50 rounded-2xl p-2.5">
+            <div class="text-[11px] font-bold text-sky-600 uppercase">Best Dive</div>
+            <div id="stat-high-score" class="font-display font-bold text-xl text-sky-800">0</div>
+          </div>
+          <div class="bg-emerald-50 rounded-2xl p-2.5">
+            <div class="text-[11px] font-bold text-emerald-600 uppercase">Daily Streak</div>
+            <div id="stat-streak" class="font-display font-bold text-xl text-emerald-700">0 🔥</div>
+          </div>
+          <div class="bg-cyan-50 rounded-2xl p-2.5">
+            <div class="text-[11px] font-bold text-cyan-600 uppercase">Total Dives</div>
+            <div id="stat-total-dives" class="font-display font-bold text-xl text-cyan-800">0</div>
+          </div>
+          <div class="bg-amber-50 rounded-2xl p-2.5">
+            <div class="text-[11px] font-bold text-amber-600 uppercase">Krillions</div>
+            <div id="stat-total-krillions" class="font-display font-bold text-xl text-amber-600">0 🦐</div>
+          </div>
+        </div>
+      </div>
+    </main>
+
+    <!-- ==========================================
+         SCREEN 2: ACTIVE GAMEPLAY
+    =========================================== -->
+    <main id="game-screen" class="hidden flex-1 flex flex-col">
+      <!-- Progress & Score HUD -->
+      <div class="bg-white/95 backdrop-blur-md rounded-3xl shadow-md border-2 border-white px-4 py-3 mb-4 flex flex-wrap items-center justify-between gap-2.5">
+        <div class="flex items-center gap-3">
+          <span class="font-display font-bold text-sky-800 text-base sm:text-lg">
+            Prompt <span id="hud-prompt-num">1</span>/5
+          </span>
+          <div id="progress-dots" class="flex items-center gap-1.5"></div>
+        </div>
+
+        <!-- 40-Second Countdown Timer Pill -->
+        <div id="timer-pill" class="flex items-center gap-1.5 bg-rose-50 border-2 border-rose-200 px-3 py-1 rounded-2xl">
+          <span>⏱️</span>
+          <span id="hud-timer" class="font-display font-bold text-rose-600 text-lg tabular-nums">40s</span>
+        </div>
+
+        <!-- Score Pill -->
+        <div class="bg-sky-50 border-2 border-sky-200 px-3.5 py-1 rounded-2xl flex items-center gap-1.5">
+          <span class="text-xs font-extrabold text-sky-500 uppercase">Score</span>
+          <span id="hud-score" class="font-display font-bold text-sky-800 text-lg">0</span>
+          <span class="text-xs font-bold text-sky-400">/ 2,500</span>
+        </div>
+      </div>
+
+      <!-- Prompt Card -->
+      <div id="prompt-card" class="bg-white/95 backdrop-blur-md rounded-[2.25rem] shadow-2xl border-4 border-white p-5 sm:p-8 flex-1 flex flex-col justify-between">
+        <div class="text-center mb-5">
+          <div class="inline-flex items-center gap-1.5 px-4 py-1 rounded-full bg-indigo-50 border-2 border-indigo-200 text-indigo-700 font-display font-bold text-sm mb-3">
+            <span id="prompt-emoji">🌊</span>
+            <span id="prompt-category">Category</span>
+          </div>
+          <h2 id="prompt-text" class="font-display text-2xl sm:text-4xl font-bold text-slate-800 leading-tight max-w-2xl mx-auto">
+            Prompt text goes here
+          </h2>
+        </div>
+
+        <!-- Input Zone -->
+        <div id="input-zone" class="max-w-xl w-full mx-auto my-2">
+          <form onsubmit="handleSubmit(event)" class="flex flex-col sm:flex-row gap-2.5">
+            <input
+              id="answer-input"
+              type="text"
+              autocomplete="off"
+              autocorrect="off"
+              autocapitalize="off"
+              spellcheck="false"
+              placeholder="Type a clever answer..."
+              class="flex-1 px-5 py-4 rounded-3xl border-4 border-sky-200 focus:border-sky-500 focus:outline-none text-lg sm:text-xl font-bold text-slate-700 bg-sky-50/70 placeholder:text-slate-400 shadow-inner"
+            />
+            <button type="submit" class="btn-3d bg-gradient-to-b from-sky-400 to-sky-500 text-white font-display font-bold text-xl px-7 py-4 rounded-3xl shadow-[0_5px_0_0_#0284c7] flex items-center justify-center gap-2 shrink-0">
+              <span>Dive!</span>
+              <span>🤿</span>
+            </button>
+          </form>
+
+          <!-- Feedback / Hint / Spelling Suggestions -->
+          <div class="mt-3 min-h-[54px] flex flex-col items-center justify-center gap-2">
+            <div id="hint-banner" class="hidden w-full text-center px-4 py-2 rounded-2xl bg-indigo-50 border-2 border-indigo-200 text-indigo-800 font-display font-semibold text-sm sm:text-base"></div>
+            <div id="miss-banner" class="hidden w-full text-center px-4 py-2 rounded-2xl bg-amber-50 border-2 border-amber-200 text-amber-800 font-display font-semibold text-sm sm:text-base"></div>
+
+            <!-- Interactive "Did you mean...?" Spelling Helper (Zero Penalty!) -->
+            <div id="spell-suggest-box" class="hidden w-full rounded-3xl bg-sky-50 border-2 border-sky-300 p-3.5 text-center shadow-sm">
+              <div class="font-display font-bold text-sky-800 text-sm sm:text-base mb-2.5">
+                🤔 Did you mean:
+              </div>
+              <div id="spell-suggest-buttons" class="flex flex-wrap justify-center gap-2 mb-2.5"></div>
+              <button type="button" onclick="dismissSuggestions()" class="text-xs font-bold text-slate-500 hover:text-slate-700 underline underline-offset-2">
+                No, keep typing
+              </button>
+            </div>
+
+            <div class="flex items-center justify-between w-full px-1 text-xs font-bold text-slate-500 flex-wrap gap-2">
+              <span id="tries-label">Tries left: ●●●</span>
+              <div class="flex items-center gap-3">
+                <button type="button" onclick="showHint()" class="text-indigo-600 hover:text-indigo-800 underline underline-offset-2">
+                  💡 Hint
+                </button>
+                <button type="button" onclick="revealBoardOnly()" class="text-sky-600 hover:text-sky-800 underline underline-offset-2">
+                  Reveal Board 👀
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Result Zone -->
+        <div id="result-zone" class="hidden w-full max-w-2xl mx-auto">
+          <!-- Auto-Fix Toast -->
+          <div id="autofix-toast" class="hidden mb-3 px-4 py-2.5 rounded-2xl bg-emerald-50 border-2 border-emerald-300 text-emerald-800 font-display font-bold text-sm sm:text-base text-center shadow-sm"></div>
+
+          <!-- Matched Answer Banner -->
+          <div id="result-banner" class="rounded-3xl p-4 sm:p-5 text-center mb-4 border-2 transition-all">
+            <div id="result-tier-badge" class="inline-block px-4 py-1 rounded-full font-display font-bold text-sm sm:text-base mb-2 uppercase tracking-wide">
+              Common • Surface
+            </div>
+            <div id="result-headline" class="font-display text-2xl sm:text-3xl font-bold text-slate-800 mb-1">
+              Answer!
+            </div>
+            <p id="result-subtext" class="text-sm sm:text-base font-bold text-slate-600"></p>
+            <div id="result-points" class="mt-2 font-display text-2xl sm:text-3xl font-bold text-emerald-600">
+              +100 pts
+            </div>
+          </div>
+
+          <!-- Horizontal Submarine Depth / Rarity Meter -->
+          <div class="mb-5">
+            <div class="flex justify-between text-[10px] sm:text-xs font-extrabold text-slate-500 uppercase px-1 mb-1">
+              <span>Common<br/><span class="text-sky-600">Surface</span></span>
+              <span class="text-center">Rare<br/><span class="text-teal-600">Coral Reef</span></span>
+              <span class="text-center">Epic<br/><span class="text-purple-600">Midnight</span></span>
+              <span class="text-right">Krillion!<br/><span class="text-amber-600">~1% Trench</span></span>
+            </div>
+            <div class="relative h-7 rounded-full bg-gradient-to-r from-sky-200 via-teal-300 via-purple-300 to-amber-300 border-2 border-white shadow-inner overflow-visible">
+              <div id="depth-fill" class="h-full rounded-full bg-slate-900/15" style="width: 0%;"></div>
+              <div id="depth-marker" class="absolute top-1/2 -translate-y-1/2 -translate-x-1/2 w-10 h-10 bg-white rounded-full shadow-lg border-2 border-sky-500 flex items-center justify-center text-xl select-none" style="left: 6%;">
+                🤿
+              </div>
+            </div>
+          </div>
+
+          <!-- Discovery Board -->
+          <div class="bg-slate-50 border-2 border-slate-200 rounded-3xl p-4 mb-5">
+            <h3 class="font-display font-bold text-sm sm:text-base text-slate-700 mb-2.5 flex items-center gap-1.5">
+              <span>🗺️</span> Discovery Board <span class="text-xs font-bold text-slate-500">(Learn rare answers!)</span>
+            </h3>
+            <div id="discovery-board" class="grid grid-cols-1 sm:grid-cols-2 gap-2.5"></div>
+          </div>
+
+          <!-- Next Button -->
+          <div class="text-center">
+            <button id="next-btn" type="button" onclick="nextPromptOrSummary()" class="btn-3d bg-gradient-to-b from-emerald-400 to-emerald-500 text-white font-display font-bold text-xl px-9 py-3.5 rounded-3xl shadow-[0_5px_0_0_#059669] inline-flex items-center gap-2">
+              <span id="next-btn-label">Next Prompt</span>
+              <span>➔</span>
+            </button>
+          </div>
+        </div>
+      </div>
+    </main>
+
+    <!-- ==========================================
+         SCREEN 3: END-OF-DIVE SUMMARY
+    =========================================== -->
+    <main id="summary-screen" class="hidden flex-1 flex flex-col items-center justify-center">
+      <div class="bg-white/95 backdrop-blur-md rounded-[2.25rem] shadow-2xl border-4 border-white p-6 sm:p-9 w-full max-w-2xl text-center">
+        <div class="text-6xl mb-2 animate-bob inline-block">🏆</div>
+        <h2 class="font-display text-3xl sm:text-4xl font-bold text-sky-800 mb-1">Daily Dive Complete!</h2>
+        <p id="sum-date-label" class="text-slate-500 font-bold text-sm mb-5"></p>
+
+        <!-- KPI Row -->
+        <div class="grid grid-cols-3 gap-2.5 mb-5">
+          <div class="bg-sky-50 border-2 border-sky-200 rounded-2xl p-3">
+            <div class="text-[11px] font-bold text-sky-600 uppercase">Score</div>
+            <div class="font-display font-bold text-xl sm:text-2xl text-sky-800"><span id="sum-score">0</span><span class="text-xs text-sky-500">/2500</span></div>
+          </div>
+          <div class="bg-emerald-50 border-2 border-emerald-200 rounded-2xl p-3">
+            <div class="text-[11px] font-bold text-emerald-600 uppercase">Streak</div>
+            <div id="sum-streak" class="font-display font-bold text-xl sm:text-2xl text-emerald-700">1 🔥</div>
+          </div>
+          <div class="bg-amber-50 border-2 border-amber-200 rounded-2xl p-3">
+            <div class="text-[11px] font-bold text-amber-600 uppercase">Krillions</div>
+            <div id="sum-krillions" class="font-display font-bold text-xl sm:text-2xl text-amber-600">0 🦐</div>
+          </div>
+        </div>
+
+        <!-- Emoji Share Preview -->
+        <div id="sum-emoji-grid" class="text-3xl tracking-widest mb-5 select-none"></div>
+
+        <!-- 5-Prompt Breakdown -->
+        <div class="text-left mb-6">
+          <h3 class="font-display font-bold text-base sm:text-lg text-slate-700 mb-2">Today’s 5 Prompts:</h3>
+          <div id="sum-log" class="space-y-2"></div>
+        </div>
+
+        <!-- Countdown & Buttons -->
+        <div class="flex flex-col items-center gap-3">
+          <div class="text-sm font-bold text-sky-800 bg-sky-50 border-2 border-sky-200 px-5 py-2.5 rounded-2xl">
+            ⏳ Next Daily Dive in <span id="sum-countdown" class="font-display font-bold text-sky-600 tabular-nums">--h --m --s</span>
+          </div>
+          <div class="flex flex-wrap justify-center gap-3">
+            <button type="button" onclick="copyShareSummary()" class="btn-3d bg-gradient-to-b from-cyan-400 to-blue-500 text-white font-display font-bold text-lg px-7 py-3 rounded-3xl shadow-[0_5px_0_0_#0369a1]">
+              📋 Copy Share Summary
+            </button>
+            <button type="button" onclick="goHome()" class="btn-3d bg-slate-100 hover:bg-slate-200 text-slate-700 font-display font-bold text-lg px-7 py-3 rounded-3xl shadow-[0_5px_0_0_#cbd5e1]">
+              🏠 Home
+            </button>
+          </div>
+          <div id="copy-toast" class="hidden text-xs font-bold text-emerald-700 bg-emerald-50 border border-emerald-200 px-3 py-1 rounded-full">
+            ✅ Copied emoji summary! (No names or personal info included.)
+          </div>
+        </div>
+      </div>
+    </main>
+
+    <!-- Required Footer -->
+    <footer class="text-center text-xs font-bold text-white/90 mt-6 pb-2 drop-shadow-sm">
+      Krillion Kids — Daily Rarity Dive (Grades 3–5)
+    </footer>
+  </div>
+
+  <!-- ==========================================
+       MODAL: HOW TO PLAY
+  =========================================== -->
+  <div id="howto-modal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/55 backdrop-blur-sm">
+    <div class="bg-white rounded-[2rem] border-4 border-sky-200 shadow-2xl max-w-md w-full p-6 relative">
+      <button type="button" onclick="closeModal('howto-modal')" class="absolute top-4 right-4 w-9 h-9 rounded-full bg-slate-100 hover:bg-slate-200 font-bold text-slate-600 flex items-center justify-center" aria-label="Close">✕</button>
+      <div class="text-center mb-4">
+        <span class="text-5xl">🌊</span>
+        <h2 class="font-display text-2xl font-bold text-sky-800 mt-1">How to Play Krillion Kids</h2>
+      </div>
+      <ul class="space-y-2.5 text-sm font-semibold text-slate-600 mb-5">
+        <li class="flex items-start gap-3 bg-sky-50 p-3 rounded-2xl">
+          <span class="text-lg leading-none">🟦</span>
+          <span><strong>Common (Surface) — 100 pts:</strong> Popular answers most kids think of first.</span>
+        </li>
+        <li class="flex items-start gap-3 bg-teal-50 p-3 rounded-2xl">
+          <span class="text-lg leading-none">🟩</span>
+          <span><strong>Rare (Coral Reef) — 200 pts:</strong> Creative answers that dive deeper!</span>
+        </li>
+        <li class="flex items-start gap-3 bg-purple-50 p-3 rounded-2xl">
+          <span class="text-lg leading-none">🟪</span>
+          <span><strong>Epic (Midnight Zone) — 350 pts:</strong> Clever answers few people guess.</span>
+        </li>
+        <li class="flex items-start gap-3 bg-amber-50 p-3 rounded-2xl">
+          <span class="text-lg leading-none">🟨</span>
+          <span><strong>One in a Krillion! (~1%) — 500 pts:</strong> Super-rare gems that earn confetti!</span>
+        </li>
+        <li class="flex items-start gap-3 bg-emerald-50 p-3 rounded-2xl">
+          <span class="text-lg leading-none">📝</span>
+          <span><strong>Spelling Helper:</strong> Switch between <em>Ask</em> (“Did you mean...?” with zero penalty), <em>Auto-Fix</em>, or <em>Off</em> anytime in the top bar.</span>
+        </li>
+      </ul>
+      <button type="button" onclick="closeModal('howto-modal')" class="w-full btn-3d bg-sky-500 text-white font-display font-bold text-lg py-3 rounded-2xl shadow-[0_4px_0_0_#0284c7]">
+        Got It! Let’s Dive!
+      </button>
+    </div>
+  </div>
+
+  <script>
+    /* ====================================================
+       1. SAFE LOCALSTORAGE HELPERS (Never crashes in iframes)
+    ===================================================== */
+    function safeGet(key, fallback = null) {
+      try {
+        const val = window.localStorage.getItem(key);
+        return val !== null ? val : fallback;
+      } catch (e) {
+        return fallback;
+      }
+    }
+
+    function safeSet(key, value) {
+      try {
+        window.localStorage.setItem(key, value);
+      } catch (e) {
+        // Storage blocked by sandboxed iframe; continue gracefully
+      }
+    }
+
+    /* ====================================================
+       2. RARITY TIER METADATA (4 Tiers)
+    ===================================================== */
+    const TIERS = {
+      common:   { label: "Common • Surface",        pts: 100, emoji: "🟦", markerPct: 12, badgeClass: "bg-sky-100 text-sky-800 border border-sky-300",       bgClass: "bg-sky-50 border-sky-200",         pitch: 330 },
+      rare:     { label: "Rare • Coral Reef",       pts: 200, emoji: "🟩", markerPct: 38, badgeClass: "bg-teal-100 text-teal-800 border border-teal-300",    bgClass: "bg-teal-50 border-teal-200",       pitch: 440 },
+      epic:     { label: "Epic • Midnight Zone",    pts: 350, emoji: "🟪", markerPct: 68, badgeClass: "bg-purple-100 text-purple-800 border border-purple-300", bgClass: "bg-purple-50 border-purple-200", pitch: 587 },
+      krillion: { label: "One in a Krillion! (~1%)", pts: 500, emoji: "🟨", markerPct: 92, badgeClass: "badge-krillion",                                      bgClass: "bg-amber-50 border-amber-300",     pitch: 784 }
+    };
+
+    /* ====================================================
+       3. 38-PROMPT BANK (Grades 3–5)
+          - 18 General Knowledge
+          - 6 Geography & World
+          - 6 Pop Culture & Fun
+          - 8 Science & Space (exact prompts specified)
+    ===================================================== */
+    const PROMPT_BANK = [
+      /* --- General Knowledge (18) --- */
+      { emoji: "🍎", category: "General Knowledge", prompt: "Name a fruit that is red.", hint: "Think about berries, tree fruits, or exotic red fruits!", answers: { common: ["apple", "strawberry", "cherry", "watermelon"], rare: ["raspberry", "tomato", "cranberry", "pomegranate"], epic: ["blood orange", "red currant", "lychee", "prickly pear"], krillion: ["miracle fruit", "jabuticaba", "red banana", "rose apple"] } },
+      { emoji: "🐟", category: "General Knowledge", prompt: "Name an animal that swims in water.", hint: "Think beyond fish—mammals, birds, amphibians, or tiny creatures!", answers: { common: ["fish", "shark", "dolphin", "whale", "turtle"], rare: ["duck", "octopus", "frog", "penguin", "seal"], epic: ["seahorse", "otter", "manatee", "beaver", "squid"], krillion: ["narwhal", "axolotl", "platypus", "dugong", "capybara"] } },
+      { emoji: "🐶", category: "General Knowledge", prompt: "Name a pet people keep at home.", hint: "Some pets have fur, some have feathers, and some have scales!", answers: { common: ["dog", "cat", "fish", "hamster", "rabbit"], rare: ["bird", "turtle", "guinea pig", "parrot", "goldfish"], epic: ["lizard", "gecko", "snake", "ferret", "hedgehog"], krillion: ["chinchilla", "hermit crab", "sugar glider", "tarantula", "axolotl"] } },
+      { emoji: "🥕", category: "General Knowledge", prompt: "Name a vegetable kids eat.", hint: "Think about crunchy snacks, salads, or garden veggies!", answers: { common: ["carrot", "broccoli", "corn", "peas", "potato"], rare: ["cucumber", "celery", "lettuce", "spinach", "green bean"], epic: ["bell pepper", "asparagus", "cauliflower", "zucchini", "radish"], krillion: ["artichoke", "jicama", "kohlrabi", "brussels sprout", "bok choy"] } },
+      { emoji: "🍦", category: "General Knowledge", prompt: "Name a dessert that is cold.", hint: "Think beyond ice cream cones—pops, fruit, or chilled cakes!", answers: { common: ["ice cream", "popsicle", "milkshake", "frozen yogurt"], rare: ["slushie", "smoothie", "gelato", "sorbet", "snow cone"], epic: ["cheesecake", "banana split", "ice cream cake", "sherbet", "parfait"], krillion: ["mochi", "tiramisu", "panna cotta", "semifreddo", "kulfi"] } },
+      { emoji: "🍕", category: "General Knowledge", prompt: "Name a popular pizza topping.", hint: "Think of meats, veggies, cheeses, or surprise toppings!", answers: { common: ["pepperoni", "cheese", "sausage", "mushroom", "pineapple"], rare: ["olives", "ham", "bacon", "onions", "peppers"], epic: ["spinach", "chicken", "basil", "jalapeno", "garlic"], krillion: ["anchovies", "artichoke", "prosciutto", "feta", "arugula"] } },
+      { emoji: "🎒", category: "General Knowledge", prompt: "Name something you bring to school.", hint: "Think about supplies for writing, art, lunch, or gym!", answers: { common: ["backpack", "pencil", "notebook", "lunchbox", "book"], rare: ["eraser", "ruler", "scissors", "marker", "water bottle"], epic: ["glue stick", "highlighter", "binder", "folder", "calculator"], krillion: ["protractor", "compass", "clipboard", "index cards", "flashcards"] } },
+      { emoji: "⚽", category: "General Knowledge", prompt: "Name a sport played with a ball.", hint: "Think of stadium sports, courts, or backyard games!", answers: { common: ["soccer", "basketball", "baseball", "football", "tennis"], rare: ["volleyball", "golf", "bowling", "dodgeball", "softball"], epic: ["table tennis", "ping pong", "rugby", "water polo", "cricket"], krillion: ["pickleball", "bocce", "lacrosse", "sepak takraw", "handball"] } },
+      { emoji: "🎸", category: "General Knowledge", prompt: "Name a musical instrument.", hint: "Think about strings, drums, keyboards, and wind instruments!", answers: { common: ["piano", "guitar", "drums", "violin", "trumpet"], rare: ["flute", "saxophone", "clarinet", "recorder", "trombone"], epic: ["ukulele", "cello", "harp", "banjo", "harmonica"], krillion: ["xylophone", "bagpipes", "marimba", "oboe", "accordion"] } },
+      { emoji: "⛺", category: "General Knowledge", prompt: "Name something you pack for camping.", hint: "What helps you sleep, cook, see in the dark, or stay safe?", answers: { common: ["tent", "sleeping bag", "flashlight", "marshmallow", "pillow"], rare: ["backpack", "bug spray", "water bottle", "compass", "lantern"], epic: ["matches", "cooler", "binoculars", "sunscreen", "map"], krillion: ["hammock", "first aid kit", "canteen", "tarp", "whistle"] } },
+      { emoji: "👟", category: "General Knowledge", prompt: "Name something you wear on your feet.", hint: "Think of sports, rain, snow, swimming, or bedtime!", answers: { common: ["shoes", "socks", "boots", "sandals", "slippers"], rare: ["sneakers", "flip flops", "crocs", "skates", "clogs"], epic: ["cleats", "ballet shoes", "flippers", "high tops", "loafers"], krillion: ["snowshoes", "moccasins", "galoshes", "espadrilles", "waders"] } },
+      { emoji: "🎨", category: "General Knowledge", prompt: "Name a fun hobby kids enjoy.", hint: "Think about arts, outdoors, collections, or building!", answers: { common: ["drawing", "reading", "gaming", "painting", "swimming"], rare: ["dancing", "baking", "skateboarding", "fishing", "lego"], epic: ["origami", "gardening", "photography", "knitting", "birdwatching"], krillion: ["calligraphy", "juggling", "pottery", "geocaching", "woodworking"] } },
+      { emoji: "👩‍⚕️", category: "General Knowledge", prompt: "Name a job that helps people.", hint: "Think beyond doctors and teachers—who keeps towns safe and running?", answers: { common: ["doctor", "teacher", "firefighter", "police officer", "nurse"], rare: ["dentist", "veterinarian", "chef", "pilot", "paramedic"], epic: ["librarian", "pharmacist", "plumber", "electrician", "coach"], krillion: ["paramedic", "meteorologist", "audiologist", "crossing guard", "archivist"] } },
+      { emoji: "🚗", category: "General Knowledge", prompt: "Name a vehicle or way to travel.", hint: "Think on roads, rails, water, air, or even snow!", answers: { common: ["car", "bus", "train", "airplane", "bicycle"], rare: ["boat", "truck", "helicopter", "motorcycle", "scooter"], epic: ["submarine", "subway", "ferry", "skateboard", "kayak"], krillion: ["hovercraft", "gondola", "blimp", "snowmobile", "rickshaw"] } },
+      { emoji: "💡", category: "General Knowledge", prompt: "Name a famous invention.", hint: "Think of things that changed how we see, talk, or travel!", answers: { common: ["phone", "lightbulb", "car", "computer", "airplane"], rare: ["television", "bicycle", "camera", "internet", "radio"], epic: ["printing press", "compass", "refrigerator", "telescope", "microwave"], krillion: ["telegraph", "zipper", "velcro", "stethoscope", "braille"] } },
+      { emoji: "🦁", category: "General Knowledge", prompt: "Name a wild animal from Africa.", hint: "Think of the savanna, rivers, and rainforests!", answers: { common: ["lion", "elephant", "giraffe", "zebra", "cheetah"], rare: ["hippo", "hippopotamus", "rhino", "gorilla", "chimpanzee"], epic: ["hyena", "meerkat", "ostrich", "flamingo", "leopard"], krillion: ["warthog", "okapi", "pangolin", "aardvark", "serval"] } },
+      { emoji: "🔨", category: "General Knowledge", prompt: "Name a tool a builder uses.", hint: "Think about hammering, cutting, turning, or measuring!", answers: { common: ["hammer", "screwdriver", "saw", "drill", "wrench"], rare: ["tape measure", "level", "pliers", "ruler", "ladder"], epic: ["chisel", "sandpaper", "crowbar", "mallet", "clamp"], krillion: ["plumb bob", "trowel", "vise", "caliper", "stud finder"] } },
+      { emoji: "☁️", category: "General Knowledge", prompt: "Name something you see in the sky.", hint: "Think about day, night, weather, and things that fly!", answers: { common: ["sun", "cloud", "moon", "star", "bird"], rare: ["airplane", "rainbow", "kite", "lightning", "helicopter"], epic: ["hot air balloon", "comet", "meteor", "satellite", "blimp"], krillion: ["aurora", "northern lights", "paraglider", "contrals", "space station"] } },
+
+      /* --- Geography & World (6) --- */
+      { emoji: "🗺️", category: "Geography & World", prompt: "Name a U.S. state that touches the ocean.", hint: "Think about the Atlantic Coast, Pacific Coast, Gulf Coast, or islands!", answers: { common: ["california", "florida", "new york", "texas", "hawaii"], rare: ["oregon", "washington", "alaska", "georgia", "virginia"], epic: ["maine", "south carolina", "north carolina", "maryland", "massachusetts"], krillion: ["delaware", "rhode island", "new hampshire", "connecticut", "alabama"] } },
+      { emoji: "🌍", category: "Geography & World", prompt: "Name a country in Europe.", hint: "Think of castles, pizza, windmills, or snowy mountains!", answers: { common: ["france", "italy", "spain", "germany", "united kingdom"], rare: ["ireland", "greece", "portugal", "england", "poland"], epic: ["switzerland", "norway", "sweden", "netherlands", "austria"], krillion: ["iceland", "luxembourg", "monaco", "estonia", "slovenia"] } },
+      { emoji: "🌎", category: "Geography & World", prompt: "Name a continent or an ocean.", hint: "There are 7 big landmasses and 5 huge oceans on Earth!", answers: { common: ["north america", "south america", "europe", "asia", "africa"], rare: ["australia", "antarctica", "pacific ocean", "atlantic ocean", "indian ocean"], epic: ["pacific", "atlantic", "indian", "arctic ocean", "arctic"], krillion: ["southern ocean", "southern", "oceania", "eurasia", "pangaea"] } },
+      { emoji: "🏛️", category: "Geography & World", prompt: "Name a capital city in the world.", hint: "Think of where a country's government leaders work!", answers: { common: ["washington dc", "paris", "london", "tokyo", "rome"], rare: ["berlin", "madrid", "ottawa", "mexico city", "beijing"], epic: ["cairo", "athens", "dublin", "lisbon", "bangkok"], krillion: ["reykjavik", "canberra", "nairobi", "oslo", "brasilia"] } },
+      { emoji: "🗽", category: "Geography & World", prompt: "Name a famous landmark in the world.", hint: "Think of towers, ancient wonders, statues, and giant walls!", answers: { common: ["eiffel tower", "statue of liberty", "great wall", "pyramids", "big ben"], rare: ["colosseum", "taj mahal", "mount rushmore", "golden gate bridge", "sphinx"], epic: ["leaning tower of pisa", "sydney opera house", "niagara falls", "stonehenge", "grand canyon"], krillion: ["machu picchu", "petra", "angkor wat", "christ the redeemer", "chichen itza"] } },
+      { emoji: "🌊", category: "Geography & World", prompt: "Name a famous river or mountain.", hint: "Think of Egypt, South America, the Himalayas, or U.S. parks!", answers: { common: ["mississippi river", "nile", "amazon", "mount everest", "everest"], rare: ["colorado river", "missouri river", "rocky mountains", "andes", "alps"], epic: ["rio grande", "thames", "hudson river", "kilimanjaro", "fuji"], krillion: ["danube", "mekong", "zambezi", "denali", "matterhorn"] } },
+
+      /* --- Pop Culture & Fun (6) --- */
+      { emoji: "🎬", category: "Pop Culture & Fun", prompt: "Name a famous animated movie.", hint: "Think of talking toys, snowy sisters, fish, or friendly monsters!", answers: { common: ["frozen", "toy story", "lion king", "finding nemo", "moana"], rare: ["cars", "encanto", "inside out", "shrek", "minions"], epic: ["monsters inc", "zootopia", "ratatouille", "coco", "kung fu panda"], krillion: ["wall e", "up", "soul", "luca", "spider verse"] } },
+      { emoji: "🎮", category: "Pop Culture & Fun", prompt: "Name a popular video game or character.", hint: "Think of blocks, racers, pocket monsters, or jumping heroes!", answers: { common: ["minecraft", "roblox", "mario", "fortnite", "pokemon"], rare: ["sonic", "pac man", "zelda", "luigi", "pikachu"], epic: ["animal crossing", "kirby", "among us", "donkey kong", "yoshi"], krillion: ["tetris", "splatoon", "metroid", "stardew valley", "celeste"] } },
+      { emoji: "🦸", category: "Pop Culture & Fun", prompt: "Name a famous superhero.", hint: "Think of capes, webs, shields, or awesome powers!", answers: { common: ["spider man", "batman", "superman", "iron man", "wonder woman"], rare: ["captain america", "hulk", "black panther", "flash", "thor"], epic: ["aquaman", "doctor strange", "scarlet witch", "wolverine", "robin"], krillion: ["miles morales", "squirrel girl", "hawkeye", "falcon", "ms marvel"] } },
+      { emoji: "🎲", category: "Pop Culture & Fun", prompt: "Name a classic board game.", hint: "Think of properties, mystery rooms, word tiles, or tiny ladders!", answers: { common: ["monopoly", "chess", "checkers", "uno", "connect four"], rare: ["scrabble", "clue", "candyland", "sorry", "battleship"], epic: ["life", "risk", "catan", "chutes and ladders", "yahtzee"], krillion: ["ticket to ride", "carcassonne", "mancala", "othello", "backgammon"] } },
+      { emoji: "📚", category: "Pop Culture & Fun", prompt: "Name a famous book series for kids.", hint: "Think of wizards, funny diaries, comic dogs, or dragons!", answers: { common: ["harry potter", "wimpy kid", "dog man", "percy jackson", "captain underpants"], rare: ["wings of fire", "magic tree house", "bad guys", "goosebumps", "big nate"], epic: ["amulet", "warriors", "dork diaries", "i survived", "geronimo stilton"], krillion: ["narnia", "redwall", "keeper of the lost cities", "animorphs", "series of unfortunate events"] } },
+      { emoji: "🧚", category: "Pop Culture & Fun", prompt: "Name a famous fairy tale character.", hint: "Think of glass slippers, red hoods, golden hair, or magic beans!", answers: { common: ["cinderella", "snow white", "rapunzel", "peter pan", "pinocchio"], rare: ["red riding hood", "goldilocks", "sleeping beauty", "aladdin", "jack"], epic: ["rumpelstiltskin", "puss in boots", "thumbelina", "tinker bell", "hansel"], krillion: ["gretel", "pied piper", "scheherazade", "east of the sun", "baba yaga"] } },
+
+      /* --- Science & Space (8 EXACT prompts requested) --- */
+      { emoji: "🪐", category: "Science & Space", prompt: "Name a planet or moon in our solar system.", hint: "Think beyond the 8 planets—Jupiter and Saturn have famous icy moons!", answers: { common: ["earth", "mars", "jupiter", "saturn"], rare: ["venus", "uranus", "neptune", "mercury", "pluto"], epic: ["europa", "titan", "ganymede", "io"], krillion: ["enceladus", "phobos", "triton", "callisto"] } },
+      { emoji: "🌌", category: "Science & Space", prompt: "Name something you can find in outer space.", hint: "Think about giant clouds of gas, icy travelers, or groups of stars.", answers: { common: ["star", "planet", "moon", "sun", "rocket"], rare: ["asteroid", "comet", "galaxy", "astronaut", "satellite"], epic: ["nebula", "black hole", "milky way", "meteor shower"], krillion: ["pulsar", "quasar", "exoplanet", "dwarf planet", "oort cloud"] } },
+      { emoji: "🌪️", category: "Science & Space", prompt: "Name a type of weather or storm.", hint: "Think about extreme winds, dry spells, or rare winter weather.", answers: { common: ["rain", "snow", "wind", "hurricane", "tornado"], rare: ["hail", "sleet", "thunderstorm", "blizzard", "fog"], epic: ["drought", "heatwave", "monsoon", "cyclone", "dust storm"], krillion: ["haboob", "derecho", "freezing rain", "microburst", "waterspout"] } },
+      { emoji: "🫀", category: "Science & Space", prompt: "Name a part or organ inside the human body.", hint: "Think about the tubes and organs that help you breathe or digest food.", answers: { common: ["heart", "brain", "lungs", "stomach"], rare: ["liver", "kidneys", "ribs", "skull", "spine"], epic: ["esophagus", "pancreas", "trachea", "diaphragm"], krillion: ["gallbladder", "spleen", "cerebellum", "femur", "alveoli"] } },
+      { emoji: "🔬", category: "Science & Space", prompt: "Name a tool a scientist uses.", hint: "Think about lab glassware or tools that measure weather and earthquakes.", answers: { common: ["microscope", "thermometer", "beaker", "magnifying glass"], rare: ["telescope", "ruler", "scale", "dropper", "magnet"], epic: ["graduated cylinder", "barometer", "compass", "stethoscope"], krillion: ["petri dish", "bunsen burner", "seismograph", "anemometer"] } },
+      { emoji: "💎", category: "Science & Space", prompt: "Name a type of rock, mineral, or gemstone.", hint: "Think about volcanic rocks, fool's gold, or sparkly geodes!", answers: { common: ["diamond", "gold", "quartz", "granite", "ruby"], rare: ["emerald", "sapphire", "marble", "sandstone", "silver"], epic: ["obsidian", "limestone", "slate", "amethyst", "basalt"], krillion: ["pumice", "pyrite", "talc", "shale", "geodes", "feldspar"] } },
+      { emoji: "⚡", category: "Science & Space", prompt: "Name a source of energy.", hint: "Think about natural heat underground, ocean waves, or types of stored energy.", answers: { common: ["sun", "solar", "wind", "electricity", "batteries"], rare: ["water", "hydro", "oil", "coal", "natural gas", "fire"], epic: ["geothermal", "nuclear", "biomass", "steam"], krillion: ["tidal", "kinetic", "potential", "chemical", "friction"] } },
+      { emoji: "🌲", category: "Science & Space", prompt: "Name a living thing that belongs to a forest ecosystem.", hint: "Don't forget tiny decomposers, amphibians, and fungi under the leaves!", answers: { common: ["bear", "deer", "owl", "squirrel", "tree"], rare: ["fox", "raccoon", "woodpecker", "fern", "mushroom"], epic: ["moose", "salamander", "moss", "lichen", "bobcat"], krillion: ["wolverine", "newt", "mycelium", "shrew", "cicada"] } }
+    ];
+
+    /* Helper: flatten a prompt's answers object into scored array */
+    function getPromptAnswerList(promptObj) {
+      const list = [];
+      ["common", "rare", "epic", "krillion"].forEach(tier => {
+        (promptObj.answers[tier] || []).forEach(word => {
+          list.push({
+            text: toTitleCase(word),
+            raw: word,
+            tier,
+            pts: TIERS[tier].pts
+          });
+        });
+      });
+      return list;
+    }
+
+    function toTitleCase(str) {
+      return (str || "").replace(/\b\w/g, ch => ch.toUpperCase());
+    }
+
+    /* ====================================================
+       4. APP STATE & PERSISTENCE
+    ===================================================== */
+    const STORAGE_KEY = "krillion_kids_g35_standalone_v1";
+    const ROUND_SIZE = 5;
+    const TIMER_SECONDS = 40;
+
+    let state = {
+      soundOn: true,
+      speedMode: true,      // 40-second timer ON by default
+      spellMode: "ask",     // "ask" | "autofix" | "off"
+
+      // Persistent stats
+      highScore: 0,
+      totalDives: 0,
+      totalKrillions: 0,
+      dailyStreak: 0,
+      lastDailyDate: null,
+      lastDailyResult: null,
+
+      // Active Dive
+      prompts: [],
+      promptIndex: 0,
+      currentPrompt: null,
+      currentAnswerList: [],
+      triesLeft: 3,
+      score: 0,
+      diveLog: [],
+      locked: false,
+      timer: TIMER_SECONDS,
+      timerId: null,
+      countdownId: null
+    };
+
+    function loadStats() {
+      const raw = safeGet(STORAGE_KEY);
+      if (!raw) return;
+      try {
+        const s = JSON.parse(raw);
+        if (s) {
+          state.highScore = Number(s.highScore) || 0;
+          state.totalDives = Number(s.totalDives) || 0;
+          state.totalKrillions = Number(s.totalKrillions) || 0;
+          state.dailyStreak = Number(s.dailyStreak) || 0;
+          state.lastDailyDate = s.lastDailyDate || null;
+          state.lastDailyResult = s.lastDailyResult || null;
+          if (["ask", "autofix", "off"].includes(s.spellMode)) state.spellMode = s.spellMode;
+        }
+      } catch (e) {}
+    }
+
+    function saveStats() {
+      safeSet(STORAGE_KEY, JSON.stringify({
+        highScore: state.highScore,
+        totalDives: state.totalDives,
+        totalKrillions: state.totalKrillions,
+        dailyStreak: state.dailyStreak,
+        lastDailyDate: state.lastDailyDate,
+        lastDailyResult: state.lastDailyResult,
+        spellMode: state.spellMode
+      }));
+      renderStatsUI();
+    }
+
+    /* ====================================================
+       5. DAILY SEED & COUNTDOWN (Wordle-style lock)
+    ===================================================== */
+    function getTodayKey() {
+      const d = new Date();
+      return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+    }
+
+    function getYesterdayKey() {
+      const d = new Date();
+      d.setDate(d.getDate() - 1);
+      return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+    }
+
+    function hasPlayedToday() {
+      return state.lastDailyDate === getTodayKey() && state.lastDailyResult !== null;
+    }
+
+    function getCountdownText() {
+      const now = new Date();
+      const tomorrow = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1);
+      const diffSec = Math.max(0, Math.floor((tomorrow - now) / 1000));
+      const h = String(Math.floor(diffSec / 3600)).padStart(2, "0");
+      const m = String(Math.floor((diffSec % 3600) / 60)).padStart(2, "0");
+      const s = String(diffSec % 60).padStart(2, "0");
+      return `${h}h ${m}m ${s}s`;
+    }
+
+    function startCountdownTicker() {
+      if (state.countdownId) clearInterval(state.countdownId);
+      const update = () => {
+        const text = getCountdownText();
+        const sumEl = document.getElementById("sum-countdown");
+        const homeEl = document.getElementById("home-countdown");
+        if (sumEl) sumEl.textContent = text;
+        if (homeEl && hasPlayedToday()) {
+          homeEl.textContent = `⏳ Next Daily Dive in ${text}`;
+          homeEl.classList.remove("hidden");
+        } else if (homeEl) {
+          homeEl.classList.add("hidden");
+        }
+      };
+      update();
+      state.countdownId = setInterval(update, 1000);
+    }
+
+    function getDailySeed(str) {
+      let h = 2166136261;
+      for (let i = 0; i < str.length; i++) {
+        h ^= str.charCodeAt(i);
+        h = Math.imul(h, 16777619);
+      }
+      return h >>> 0;
+    }
+
+    function seededShuffle(arr, seed) {
+      const a = [...arr];
+      let t = seed >>> 0;
+      const rand = () => {
+        t += 0x6D2B79F5;
+        let r = Math.imul(t ^ (t >>> 15), 1 | t);
+        r ^= r + Math.imul(r ^ (r >>> 7), 61 | r);
+        return ((r ^ (r >>> 14)) >>> 0) / 4294967296;
+      };
+      for (let i = a.length - 1; i > 0; i--) {
+        const j = Math.floor(rand() * (i + 1));
+        [a[i], a[j]] = [a[j], a[i]];
+      }
+      return a;
+    }
+
+    /* ====================================================
+       6. FORGIVING MATCHER & FUZZY SPELLING HELPER
+    ===================================================== */
+    function normalize(str) {
+      return (str || "")
+        .toLowerCase()
+        .replace(/[^\w\s-]/g, "")
+        .replace(/\b(a|an|the)\b\s+/g, "")
+        .replace(/[-_]/g, " ")
+        .replace(/\s+/g, " ")
+        .trim();
+    }
+
+    function stemSimple(w) {
+      if (w.endsWith("ies") && w.length > 4) return w.slice(0, -3) + "y";
+      if (w.endsWith("es") && w.length > 4) return w.slice(0, -2);
+      if (w.endsWith("s") && w.length > 3) return w.slice(0, -1);
+      return w;
+    }
+
+    function phoneticKey(str) {
+      return normalize(str)
+        .replace(/ph/g, "f")
+        .replace(/ck/g, "k")
+        .replace(/k/g, "c")
+        .replace(/qu/g, "cw")
+        .replace(/(er|or)\b/g, "r")
+        .replace(/(.)\1+/g, "$1");
+    }
+
+    function damerauLevenshtein(a, b) {
+      const m = a.length, n = b.length;
+      if (m === 0) return n;
+      if (n === 0) return m;
+      const dp = Array.from({ length: m + 1 }, () => new Array(n + 1).fill(0));
+      for (let i = 0; i <= m; i++) dp[i][0] = i;
+      for (let j = 0; j <= n; j++) dp[0][j] = j;
+
+      for (let i = 1; i <= m; i++) {
+        for (let j = 1; j <= n; j++) {
+          const cost = a[i - 1] === b[j - 1] ? 0 : 1;
+          dp[i][j] = Math.min(dp[i - 1][j] + 1, dp[i][j - 1] + 1, dp[i - 1][j - 1] + cost);
+          if (i > 1 && j > 1 && a[i - 1] === b[j - 2] && a[i - 2] === b[j - 1]) {
+            dp[i][j] = Math.min(dp[i][j], dp[i - 2][j - 2] + 1);
+          }
+        }
+      }
+      return dp[m][n];
+    }
+
+    function maxAllowedDistance(len) {
+      if (len <= 2) return 0;
+      if (len <= 4) return 1;
+      if (len <= 7) return 2;
+      return 3;
+    }
+
+    function findExactMatch(userInput, answerList) {
+      const clean = normalize(userInput);
+      if (!clean) return null;
+      const stemmed = stemSimple(clean);
+      for (const item of answerList) {
+        const cand = normalize(item.raw);
+        if (cand === clean || stemSimple(cand) === stemmed) return item;
+      }
+      return null;
+    }
+
+    function findFuzzyMatches(userInput, answerList) {
+      const clean = normalize(userInput);
+      if (!clean || clean.length < 3) return [];
+      const userPhon = phoneticKey(clean);
+      const scored = [];
+
+      for (const item of answerList) {
+        const cand = normalize(item.raw);
+        const maxDist = maxAllowedDistance(Math.max(clean.length, cand.length));
+        const d = damerauLevenshtein(clean, cand);
+        const phonMatch = userPhon && userPhon === phoneticKey(cand);
+        if (phonMatch || (d > 0 && d <= maxDist)) {
+          scored.push({ item, dist: phonMatch ? Math.min(d, 1) : d });
+        }
+      }
+      scored.sort((a, b) => a.dist - b.dist || b.item.pts - a.item.pts);
+      return scored.slice(0, 3);
+    }
+
+    /* ====================================================
+       7. WEB AUDIO API SOUND EFFECTS (No external files)
+    ===================================================== */
+    let audioCtx = null;
+
+    function getAudioCtx() {
+      if (!audioCtx && (window.AudioContext || window.webkitAudioContext)) {
+        audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+      }
+      if (audioCtx && audioCtx.state === "suspended") audioCtx.resume();
+      return audioCtx;
+    }
+
+    function playTone(freq, type = "sine", dur = 0.14, vol = 0.11, delay = 0) {
+      if (!state.soundOn) return;
+      try {
+        const ctx = getAudioCtx();
+        if (!ctx) return;
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = type;
+        osc.frequency.setValueAtTime(freq, ctx.currentTime + delay);
+        gain.gain.setValueAtTime(vol, ctx.currentTime + delay);
+        gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + delay + dur);
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start(ctx.currentTime + delay);
+        osc.stop(ctx.currentTime + delay + dur);
+      } catch (e) {}
+    }
+
+    const sfx = {
+      bubble: () => playTone(620, "sine", 0.07, 0.07),
+      miss: () => {
+        playTone(250, "sine", 0.12, 0.08, 0);
+        playTone(195, "sine", 0.15, 0.08, 0.09);
+      },
+      tier: (tier) => {
+        if (tier === "krillion") {
+          [523.25, 659.25, 783.99, 1046.5, 1318.5].forEach((f, i) => playTone(f, "triangle", 0.28, 0.12, i * 0.08));
+        } else {
+          const base = TIERS[tier].pitch;
+          playTone(base * 0.85, "triangle", 0.13, 0.1, 0);
+          playTone(base, "triangle", 0.22, 0.11, 0.09);
+        }
+      },
+      fanfare: () => {
+        [523.25, 659.25, 783.99, 1046.5].forEach((f, i) => playTone(f, "triangle", 0.24, 0.12, i * 0.1));
+      }
+    };
+
+    /* ====================================================
+       8. CONFETTI & BUBBLES
+    ===================================================== */
+    const confettiCanvas = document.getElementById("confetti-canvas");
+    const cctx = confettiCanvas.getContext("2d");
+    let particles = [];
+    let confettiId = null;
+
+    function resizeConfetti() {
+      confettiCanvas.width = window.innerWidth;
+      confettiCanvas.height = window.innerHeight;
+    }
+    window.addEventListener("resize", resizeConfetti);
+    resizeConfetti();
+
+    function burstConfetti(count = 80) {
+      const colors = ["#38bdf8", "#facc15", "#a78bfa", "#2dd4bf", "#fb923c", "#f472b6"];
+      const cx = window.innerWidth / 2;
+      const cy = window.innerHeight / 2.2;
+      for (let i = 0; i < count; i++) {
+        const angle = Math.random() * Math.PI * 2;
+        const speed = 4 + Math.random() * 10;
+        particles.push({
+          x: cx, y: cy,
+          vx: Math.cos(angle) * speed,
+          vy: Math.sin(angle) * speed - 4,
+          size: 7 + Math.random() * 7,
+          color: colors[Math.floor(Math.random() * colors.length)],
+          rot: Math.random() * 360,
+          rotSpeed: (Math.random() - 0.5) * 14,
+          life: 1
+        });
+      }
+      if (!confettiId) animateConfetti();
+    }
+
+    function animateConfetti() {
+      cctx.clearRect(0, 0, confettiCanvas.width, confettiCanvas.height);
+      particles = particles.filter(p => p.life > 0);
+      for (const p of particles) {
+        p.x += p.vx;
+        p.y += p.vy;
+        p.vy += 0.25;
+        p.rot += p.rotSpeed;
+        p.life -= 0.015;
+        cctx.save();
+        cctx.globalAlpha = Math.max(0, p.life);
+        cctx.translate(p.x, p.y);
+        cctx.rotate((p.rot * Math.PI) / 180);
+        cctx.fillStyle = p.color;
+        cctx.fillRect(-p.size / 2, -p.size / 2, p.size, p.size * 0.6);
+        cctx.restore();
+      }
+      confettiId = particles.length > 0 ? requestAnimationFrame(animateConfetti) : null;
+    }
+
+    function initBubbles() {
+      const layer = document.getElementById("bubbles-layer");
+      if (!layer) return;
+      for (let i = 0; i < 14; i++) {
+        const b = document.createElement("div");
+        b.className = "bubble";
+        const size = 18 + Math.random() * 48;
+        b.style.width = `${size}px`;
+        b.style.height = `${size}px`;
+        b.style.left = `${Math.random() * 96}%`;
+        b.style.animationDuration = `${12 + Math.random() * 14}s`;
+        b.style.animationDelay = `${Math.random() * 8}s`;
+        layer.appendChild(b);
+      }
+    }
+
+    /* ====================================================
+       9. UI & CONTROLS
+    ===================================================== */
+    function showScreen(id) {
+      ["start-screen", "game-screen", "summary-screen"].forEach(s => {
+        document.getElementById(s).classList.add("hidden");
+      });
+      document.getElementById(id).classList.remove("hidden");
+    }
+
+    function openModal(id) { document.getElementById(id).classList.remove("hidden"); }
+    function closeModal(id) { document.getElementById(id).classList.add("hidden"); }
+
+    function goHome() {
+      stopTimer();
+      renderStatsUI();
+      updateDailyUI();
+      showScreen("start-screen");
+      sfx.bubble();
+    }
+
+    function renderStatsUI() {
+      document.getElementById("stat-high-score").textContent = state.highScore;
+      document.getElementById("stat-streak").textContent = `${state.dailyStreak} 🔥`;
+      document.getElementById("stat-total-dives").textContent = state.totalDives;
+      document.getElementById("stat-total-krillions").textContent = `${state.totalKrillions} 🦐`;
+    }
+
+    function updateDailyUI() {
+      const btn = document.getElementById("start-dive-btn");
+      const pill = document.getElementById("daily-status-pill");
+      if (hasPlayedToday()) {
+        btn.innerHTML = `<span>📊</span> View Today’s Results`;
+        btn.className = "btn-3d bg-gradient-to-b from-emerald-400 to-emerald-500 text-white font-display font-bold text-xl sm:text-2xl px-9 py-4 rounded-3xl shadow-[0_6px_0_0_#059669] inline-flex items-center gap-3";
+        pill.textContent = `✅ Today’s dive complete! Streak: ${state.dailyStreak} day${state.dailyStreak === 1 ? "" : "s"}`;
+        pill.className = "text-xs sm:text-sm font-bold text-emerald-700 bg-emerald-50 border-2 border-emerald-200 px-4 py-1.5 rounded-full";
+      } else {
+        btn.innerHTML = `<span>🚀</span> Start Today’s Daily Dive!`;
+        btn.className = "btn-3d bg-gradient-to-b from-orange-400 to-orange-500 text-white font-display font-bold text-xl sm:text-2xl px-9 py-4 rounded-3xl shadow-[0_6px_0_0_#c2410c] inline-flex items-center gap-3";
+        pill.textContent = `📅 Same 5 prompts for the whole class today! (${PROMPT_BANK.length} prompts in rotation)`;
+        pill.className = "text-xs sm:text-sm font-bold text-sky-700 bg-sky-50 border-2 border-sky-200 px-4 py-1.5 rounded-full";
+      }
+      startCountdownTicker();
+    }
+
+    function toggleSound() {
+      state.soundOn = !state.soundOn;
+      const btn = document.getElementById("sound-toggle-btn");
+      btn.textContent = state.soundOn ? "🔊" : "🔇";
+      btn.className = state.soundOn
+        ? "p-1.5 px-2.5 rounded-2xl border-2 bg-emerald-50 border-emerald-200 text-emerald-700 hover:bg-emerald-100 transition shadow-sm text-base leading-none"
+        : "p-1.5 px-2.5 rounded-2xl border-2 bg-slate-100 border-slate-200 text-slate-400 hover:bg-slate-200 transition shadow-sm text-base leading-none";
+      if (state.soundOn) sfx.bubble();
+    }
+
+    function toggleSpeedMode() {
+      state.speedMode = !state.speedMode;
+      const btn = document.getElementById("speed-toggle-btn");
+      document.getElementById("speed-toggle-label").textContent = state.speedMode ? "Timer: 40s" : "Timer: Off";
+      btn.className = state.speedMode
+        ? "flex items-center gap-1 px-3 py-1.5 rounded-2xl border-2 text-xs sm:text-sm font-bold transition shadow-sm bg-rose-50 border-rose-300 text-rose-700"
+        : "flex items-center gap-1 px-3 py-1.5 rounded-2xl border-2 text-xs sm:text-sm font-bold transition shadow-sm bg-slate-50 border-slate-200 text-slate-600";
+
+      const isPlaying = !document.getElementById("game-screen").classList.contains("hidden") && !state.locked;
+      if (isPlaying) {
+        if (state.speedMode) startTimer();
+        else stopTimer();
+      }
+      sfx.bubble();
+    }
+
+    function cycleSpellMode() {
+      const order = ["ask", "autofix", "off"];
+      state.spellMode = order[(order.indexOf(state.spellMode) + 1) % order.length];
+      renderSpellToggleUI();
+      saveStats();
+      sfx.bubble();
+    }
+
+    function renderSpellToggleUI() {
+      const btn = document.getElementById("spell-toggle-btn");
+      const icon = document.getElementById("spell-toggle-icon");
+      const label = document.getElementById("spell-toggle-label");
+      if (state.spellMode === "ask") {
+        icon.textContent = "📝";
+        label.textContent = "Spell: Ask";
+        btn.className = "flex items-center gap-1 px-3 py-1.5 rounded-2xl border-2 text-xs sm:text-sm font-bold transition shadow-sm bg-emerald-50 border-emerald-200 text-emerald-700";
+      } else if (state.spellMode === "autofix") {
+        icon.textContent = "✨";
+        label.textContent = "Spell: Auto-Fix";
+        btn.className = "flex items-center gap-1 px-3 py-1.5 rounded-2xl border-2 text-xs sm:text-sm font-bold transition shadow-sm bg-violet-50 border-violet-200 text-violet-700";
+      } else {
+        icon.textContent = "🎯";
+        label.textContent = "Spell: Off";
+        btn.className = "flex items-center gap-1 px-3 py-1.5 rounded-2xl border-2 text-xs sm:text-sm font-bold transition shadow-sm bg-slate-50 border-slate-200 text-slate-500";
+      }
+    }
+
+    /* ====================================================
+       10. CORE GAMEPLAY
+    ===================================================== */
+    function startDive() {
+      if (hasPlayedToday()) {
+        sfx.bubble();
+        renderSummary(state.lastDailyResult);
+        showScreen("summary-screen");
+        return;
+      }
+
+      stopTimer();
+      const seed = getDailySeed(`${getTodayKey()}-krillion-kids-g35`);
+      state.prompts = seededShuffle(PROMPT_BANK, seed).slice(0, ROUND_SIZE);
+      state.promptIndex = 0;
+      state.score = 0;
+      state.diveLog = [];
+
+      showScreen("game-screen");
+      loadPrompt();
+    }
+
+    function loadPrompt() {
+      stopTimer();
+      state.currentPrompt = state.prompts[state.promptIndex];
+      state.currentAnswerList = getPromptAnswerList(state.currentPrompt);
+      state.triesLeft = 3;
+      state.locked = false;
+
+      document.getElementById("hud-prompt-num").textContent = state.promptIndex + 1;
+      document.getElementById("hud-score").textContent = state.score;
+      document.getElementById("prompt-emoji").textContent = state.currentPrompt.emoji;
+      document.getElementById("prompt-category").textContent = state.currentPrompt.category;
+      document.getElementById("prompt-text").textContent = state.currentPrompt.prompt;
+
+      document.getElementById("input-zone").classList.remove("hidden");
+      document.getElementById("result-zone").classList.add("hidden");
+      document.getElementById("hint-banner").classList.add("hidden");
+      document.getElementById("miss-banner").classList.add("hidden");
+      document.getElementById("spell-suggest-box").classList.add("hidden");
+      document.getElementById("autofix-toast").classList.add("hidden");
+
+      const input = document.getElementById("answer-input");
+      input.value = "";
+      updateTriesUI();
+      renderProgressDots();
+      setTimeout(() => input.focus(), 60);
+
+      if (state.speedMode) startTimer();
+    }
+
+    function updateTriesUI() {
+      const filled = "●".repeat(state.triesLeft);
+      const empty = "○".repeat(Math.max(0, 3 - state.triesLeft));
+      document.getElementById("tries-label").textContent = `Tries left: ${filled}${empty}`;
+    }
+
+    function renderProgressDots() {
+      const wrap = document.getElementById("progress-dots");
+      wrap.innerHTML = "";
+      for (let i = 0; i < ROUND_SIZE; i++) {
+        const dot = document.createElement("div");
+        dot.className = "w-3.5 h-3.5 rounded-full transition-all ";
+        if (i < state.promptIndex) {
+          const entry = state.diveLog[i];
+          dot.className += entry && entry.answer ? "bg-emerald-400" : "bg-slate-300";
+        } else if (i === state.promptIndex) {
+          dot.className += "bg-sky-500 ring-4 ring-sky-200";
+        } else {
+          dot.className += "bg-slate-200";
+        }
+        wrap.appendChild(dot);
+      }
+    }
+
+    function showHint() {
+      sfx.bubble();
+      const banner = document.getElementById("hint-banner");
+      banner.textContent = `💡 Hint: ${state.currentPrompt.hint}`;
+      banner.classList.remove("hidden");
+    }
+
+    function dismissSuggestions() {
+      document.getElementById("spell-suggest-box").classList.add("hidden");
+      const input = document.getElementById("answer-input");
+      input.focus();
+      input.select();
+    }
+
+    function handleSubmit(e) {
+      e.preventDefault();
+      if (state.locked) return;
+
+      const input = document.getElementById("answer-input");
+      const raw = input.value.trim();
+      if (!raw) return;
+
+      document.getElementById("spell-suggest-box").classList.add("hidden");
+
+      const exact = findExactMatch(raw, state.currentAnswerList);
+      if (exact) {
+        handleMatch(exact, null);
+        return;
+      }
+
+      if (state.spellMode !== "off") {
+        const fuzzy = findFuzzyMatches(raw, state.currentAnswerList);
+        if (fuzzy.length > 0) {
+          const best = fuzzy[0];
+          const cleanLen = normalize(raw).length;
+          const canAutoFix =
+            state.spellMode === "autofix" &&
+            ((cleanLen >= 4 && cleanLen <= 6 && best.dist <= 1) || (cleanLen >= 7 && best.dist <= 2)) &&
+            (fuzzy.length === 1 || fuzzy[1].dist > best.dist);
+
+          if (canAutoFix) {
+            handleMatch(best.item, `✨ Auto-fixed "${raw}" → "${best.item.text}"!`);
+            return;
+          }
+
+          showSuggestions(fuzzy.map(f => f.item));
+          return;
+        }
+      }
+
+      handleMiss(raw);
+    }
+
+    function showSuggestions(items) {
+      sfx.bubble();
+      document.getElementById("miss-banner").classList.add("hidden");
+      const box = document.getElementById("spell-suggest-box");
+      const wrap = document.getElementById("spell-suggest-buttons");
+      wrap.innerHTML = "";
+      items.forEach(item => {
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "btn-3d px-4 py-2 rounded-full bg-white hover:bg-sky-500 hover:text-white text-sky-700 border-2 border-sky-400 font-display font-bold text-base shadow-[0_3px_0_0_#38bdf8] transition";
+        btn.textContent = item.text;
+        btn.onclick = () => {
+          document.getElementById("spell-suggest-box").classList.add("hidden");
+          handleMatch(item, null);
+        };
+        wrap.appendChild(btn);
+      });
+      box.classList.remove("hidden");
+    }
+
+    function handleMiss(raw) {
+      sfx.miss();
+      state.triesLeft--;
+      updateTriesUI();
+
+      const card = document.getElementById("prompt-card");
+      card.classList.remove("animate-wiggle");
+      void card.offsetWidth;
+      card.classList.add("animate-wiggle");
+
+      const banner = document.getElementById("miss-banner");
+      banner.classList.remove("hidden");
+
+      if (state.triesLeft === 2) {
+        banner.textContent = `Our sonar didn’t catch "${raw}"—try another idea!`;
+      } else if (state.triesLeft === 1) {
+        banner.textContent = `Last try! Try the 💡 Hint button if you need a clue!`;
+      } else {
+        banner.classList.add("hidden");
+        revealBoardOnly("Great guesses! Check out some cool answers below:");
+      }
+    }
+
+    function handleMatch(ans, autoFixMsg) {
+      stopTimer();
+      state.locked = true;
+      document.getElementById("spell-suggest-box").classList.add("hidden");
+
+      state.score += ans.pts;
+      if (ans.tier === "krillion") state.totalKrillions++;
+
+      state.diveLog.push({
+        prompt: state.currentPrompt.prompt,
+        emoji: state.currentPrompt.emoji,
+        answer: ans.text,
+        tier: ans.tier,
+        pts: ans.pts
+      });
+
+      document.getElementById("hud-score").textContent = state.score;
+      sfx.tier(ans.tier);
+      if (ans.tier === "krillion") burstConfetti(140);
+      else if (ans.tier === "epic") burstConfetti(75);
+      else if (ans.tier === "rare") burstConfetti(40);
+
+      showResultPanel(ans, null, autoFixMsg);
+    }
+
+    function revealBoardOnly(customMsg = "Here are some awesome answers for this prompt!") {
+      stopTimer();
+      state.locked = true;
+      document.getElementById("spell-suggest-box").classList.add("hidden");
+      state.diveLog.push({
+        prompt: state.currentPrompt.prompt,
+        emoji: state.currentPrompt.emoji,
+        answer: null,
+        tier: "common",
+        pts: 0
+      });
+      showResultPanel(null, customMsg, null);
+    }
+
+    function showResultPanel(ans, customMsg, autoFixMsg) {
+      document.getElementById("input-zone").classList.add("hidden");
+      document.getElementById("result-zone").classList.remove("hidden");
+
+      const toast = document.getElementById("autofix-toast");
+      if (autoFixMsg) {
+        toast.textContent = autoFixMsg;
+        toast.classList.remove("hidden");
+      } else {
+        toast.classList.add("hidden");
+      }
+
+      const banner = document.getElementById("result-banner");
+      const badge = document.getElementById("result-tier-badge");
+      const headline = document.getElementById("result-headline");
+      const subtext = document.getElementById("result-subtext");
+      const ptsEl = document.getElementById("result-points");
+      const marker = document.getElementById("depth-marker");
+      const fill = document.getElementById("depth-fill");
+
+      if (ans) {
+        const meta = TIERS[ans.tier];
+        banner.className = `rounded-3xl p-4 sm:p-5 text-center mb-4 border-2 ${meta.bgClass}`;
+        badge.className = `inline-block px-4 py-1 rounded-full font-display font-bold text-sm sm:text-base mb-2 uppercase tracking-wide ${meta.badgeClass}`;
+        badge.textContent = meta.label;
+        headline.textContent = `${ans.text}!`;
+        subtext.textContent = ans.tier === "krillion"
+          ? "WHOA! You found a super-rare One in a Krillion answer!"
+          : `Awesome thinking! Your submarine dove to the ${meta.label.split("•")[1].trim()}!`;
+        ptsEl.textContent = `+${ans.pts} pts`;
+        ptsEl.className = "mt-2 font-display text-2xl sm:text-3xl font-bold text-emerald-600";
+
+        marker.style.left = "6%";
+        fill.style.width = "6%";
+        setTimeout(() => {
+          marker.style.left = `${meta.markerPct}%`;
+          fill.style.width = `${meta.markerPct}%`;
+        }, 50);
+      } else {
+        banner.className = "rounded-3xl p-4 sm:p-5 text-center mb-4 border-2 bg-slate-50 border-slate-200";
+        badge.className = "inline-block px-4 py-1 rounded-full font-display font-bold text-sm mb-2 bg-slate-200 text-slate-700";
+        badge.textContent = "Discovery Mode";
+        headline.textContent = "Good try, Explorer!";
+        subtext.textContent = customMsg;
+        ptsEl.textContent = "0 pts";
+        ptsEl.className = "mt-2 font-display text-xl font-bold text-slate-500";
+        marker.style.left = "6%";
+        fill.style.width = "0%";
+      }
+
+      // Discovery Board: 1 card per tier with sample words
+      const board = document.getElementById("discovery-board");
+      board.innerHTML = "";
+      ["common", "rare", "epic", "krillion"].forEach(tier => {
+        const meta = TIERS[tier];
+        const sample = (state.currentPrompt.answers[tier] || []).slice(0, 4).map(toTitleCase).join(", ");
+        const card = document.createElement("div");
+        card.className = `rounded-2xl p-3 border-2 ${meta.bgClass}`;
+        card.innerHTML = `
+          <div class="flex items-center justify-between gap-2 mb-1">
+            <span class="text-[11px] font-bold px-2.5 py-0.5 rounded-full ${meta.badgeClass}">${meta.label}</span>
+            <span class="font-display font-bold text-xs text-slate-600">${meta.pts} pts</span>
+          </div>
+          <div class="text-xs sm:text-sm font-bold text-slate-700">${sample}</div>
+        `;
+        board.appendChild(card);
+      });
+
+      const isLast = state.promptIndex === ROUND_SIZE - 1;
+      document.getElementById("next-btn-label").textContent = isLast ? "See Daily Summary" : "Next Prompt";
+      renderProgressDots();
+    }
+
+    function nextPromptOrSummary() {
+      sfx.bubble();
+      state.promptIndex++;
+      if (state.promptIndex >= ROUND_SIZE) finishDive();
+      else loadPrompt();
+    }
+
+    /* ====================================================
+       11. 40-SECOND SPEED DIVE TIMER
+    ===================================================== */
+    function startTimer() {
+      stopTimer();
+      state.timer = TIMER_SECONDS;
+      const pill = document.getElementById("timer-pill");
+      const label = document.getElementById("hud-timer");
+      pill.classList.remove("hidden");
+      pill.classList.add("flex");
+      label.textContent = `${state.timer}s`;
+
+      state.timerId = setInterval(() => {
+        state.timer--;
+        label.textContent = `${state.timer}s`;
+        if (state.timer <= 0) {
+          stopTimer();
+          revealBoardOnly("Time’s up! Check out these cool answers before diving next:");
+        }
+      }, 1000);
+    }
+
+    function stopTimer() {
+      if (state.timerId) {
+        clearInterval(state.timerId);
+        state.timerId = null;
+      }
+      if (!state.speedMode) {
+        const pill = document.getElementById("timer-pill");
+        pill.classList.add("hidden");
+        pill.classList.remove("flex");
+      }
+    }
+
+    /* ====================================================
+       12. SUMMARY & COPY SHARE
+    ===================================================== */
+    function finishDive() {
+      stopTimer();
+      state.totalDives++;
+      if (state.score > state.highScore) state.highScore = state.score;
+
+      const today = getTodayKey();
+      if (state.lastDailyDate === getYesterdayKey()) {
+        state.dailyStreak += 1;
+      } else if (state.lastDailyDate !== today) {
+        state.dailyStreak = 1;
+      }
+      state.lastDailyDate = today;
+
+      const krillionCount = state.diveLog.filter(x => x.answer && x.tier === "krillion").length;
+      state.lastDailyResult = {
+        date: today,
+        score: state.score,
+        streak: state.dailyStreak,
+        krillionCount,
+        diveLog: [...state.diveLog]
+      };
+
+      saveStats();
+      sfx.fanfare();
+      burstConfetti(120);
+      renderSummary(state.lastDailyResult);
+      updateDailyUI();
+      showScreen("summary-screen");
+    }
+
+    function renderSummary(data) {
+      if (!data) return;
+      document.getElementById("sum-date-label").textContent = `Daily Dive • ${data.date}`;
+      document.getElementById("sum-score").textContent = data.score;
+      document.getElementById("sum-streak").textContent = `${data.streak || state.dailyStreak} 🔥`;
+      document.getElementById("sum-krillions").textContent = `${data.krillionCount || 0} 🦐`;
+
+      const emojiRow = (data.diveLog || []).map(x => (x.answer ? TIERS[x.tier].emoji : "⬜")).join(" ");
+      document.getElementById("sum-emoji-grid").textContent = emojiRow;
+
+      const logEl = document.getElementById("sum-log");
+      logEl.innerHTML = "";
+      (data.diveLog || []).forEach((entry, i) => {
+        const meta = TIERS[entry.tier];
+        const row = document.createElement("div");
+        row.className = "bg-slate-50 border-2 border-slate-100 rounded-2xl p-3 flex items-center justify-between gap-3";
+        row.innerHTML = `
+          <div class="flex items-center gap-2.5 min-w-0">
+            <span class="text-2xl shrink-0">${entry.emoji}</span>
+            <div class="min-w-0">
+              <div class="text-xs font-bold text-slate-500 truncate">${i + 1}. ${entry.prompt}</div>
+              <div class="font-display font-bold text-base text-sky-800 truncate">${entry.answer ? entry.answer : "Revealed"}</div>
+            </div>
+          </div>
+          <span class="shrink-0 text-[11px] font-bold px-2.5 py-1 rounded-full ${entry.answer ? meta.badgeClass : "bg-slate-200 text-slate-600"}">
+            ${entry.answer ? `+${entry.pts}` : "0 pts"}
+          </span>
+        `;
+        logEl.appendChild(row);
+      });
+      startCountdownTicker();
+    }
+
+    function copyShareSummary() {
+      const data = state.lastDailyResult;
+      if (!data) return;
+      const grid = (data.diveLog || []).map(x => (x.answer ? TIERS[x.tier].emoji : "⬜")).join("");
+      const text = `Krillion Kids (Grades 3–5) • ${data.date}\n${grid}\nScore: ${data.score}/2500 | Streak: ${data.streak} 🔥`;
+
+      const ta = document.createElement("textarea");
+      ta.value = text;
+      ta.style.position = "fixed";
+      ta.style.opacity = "0";
+      document.body.appendChild(ta);
+      ta.select();
+      try {
+        document.execCommand("copy");
+      } catch (e) {}
+      document.body.removeChild(ta);
+
+      const toast = document.getElementById("copy-toast");
+      toast.classList.remove("hidden");
+      setTimeout(() => toast.classList.add("hidden"), 3000);
+      sfx.bubble();
+    }
+
+    /* Keyboard shortcut: Enter advances from result screen */
+    window.addEventListener("keydown", (e) => {
+      if (e.key === "Enter" &&
+          !document.getElementById("game-screen").classList.contains("hidden") &&
+          !document.getElementById("result-zone").classList.contains("hidden")) {
+        e.preventDefault();
+        nextPromptOrSummary();
+      }
+    });
+
+    /* Safe Initialization */
+    function initApp() {
+      initBubbles();
+      loadStats();
+      renderSpellToggleUI();
+      renderStatsUI();
+      updateDailyUI();
+    }
+
+    if (document.readyState === "loading") {
+      document.addEventListener("DOMContentLoaded", initApp);
+    } else {
+      initApp();
+    }
+  </script>
+</body>
+</html>
